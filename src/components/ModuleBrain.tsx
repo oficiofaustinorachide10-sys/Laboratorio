@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Brain, Layers, Network, Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
 import { BRAIN_REGIONS, NEURAL_PATHWAYS } from '../data/brainData';
-import { Brain3DViewport } from './Brain3DViewport';
+import { Anatomy4DViewport } from './Anatomy4DViewport';
+import { CloudObservationsPanel } from './CloudObservationsPanel';
 import { ScientificImage } from './ScientificImage';
 
 interface ModuleBrainProps {
@@ -9,7 +10,7 @@ interface ModuleBrainProps {
 }
 
 export const ModuleBrain: React.FC<ModuleBrainProps> = ({ initialSelectedId }) => {
-  const [viewMode, setViewMode] = useState<'atlas2d' | 'model3d'>('atlas2d');
+  const [viewMode, setViewMode] = useState<'atlas2d' | 'model4d'>('model4d');
   const [selectedId, setSelectedId] = useState<string>(initialSelectedId || BRAIN_REGIONS[0].id);
   const [pathwayId, setPathwayId] = useState<string>(NEURAL_PATHWAYS[0].id);
   const [stepIndex, setStepIndex] = useState<number>(0);
@@ -57,19 +58,31 @@ export const ModuleBrain: React.FC<ModuleBrainProps> = ({ initialSelectedId }) =
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-6">
         <div className="space-y-2 max-w-3xl">
-          <p className="text-xs font-mono text-cyan-700">Módulo I · Neurolinguística</p>
+          <p className="text-xs font-mono text-cyan-700">Módulo I · Neurolinguística 4D</p>
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
             Cérebro e Linguagem: Redes Neurais Interligadas
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            A linguagem humana não reside em compartimentos isolados. Resulta da coordenação dinâmica
-            entre áreas corticais frontais, temporais e parietais ligadas por feixes de substância
-            branca (vias dorsal e ventral).
+            Inspeccione o hemisfério esquerdo com vascularização arterial e venosa, ossos cranianos,
+            fluxo sanguíneo em tempo real e extracção 4D de cada região cortical para rotação
+            completa em todos os ângulos.
           </p>
         </div>
 
         {/* Mode Switch */}
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200 self-start">
+          <button
+            type="button"
+            onClick={() => setViewMode('model4d')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              viewMode === 'model4d'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Brain className="w-3.5 h-3.5" />
+            Dissecção 4D (Extrair &amp; 360°)
+          </button>
           <button
             type="button"
             onClick={() => setViewMode('atlas2d')}
@@ -80,19 +93,7 @@ export const ModuleBrain: React.FC<ModuleBrainProps> = ({ initialSelectedId }) =
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            Atlas Anatómico 2D
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('model3d')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-              viewMode === 'model3d'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Brain className="w-3.5 h-3.5" />
-            Modelo Neural 3D
+            Atlas Vascular &amp; Ósseo 2D
           </button>
         </div>
       </div>
@@ -103,12 +104,12 @@ export const ModuleBrain: React.FC<ModuleBrainProps> = ({ initialSelectedId }) =
         <div className="lg:col-span-7 space-y-5">
           {viewMode === 'atlas2d' ? (
             <div className="relative bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="relative aspect-[4/3] w-full bg-slate-50">
+              <div className="relative aspect-[4/3] w-full bg-slate-950">
                 <ScientificImage
-                  src="/src/assets/images/brain_lateral_anatomy_1796890654296.jpg"
-                  alt="Atlas anatómico lateral do hemisfério esquerdo do cérebro humano"
+                  src="src/assets/images/brain_vascular_bones_1796893704901.jpg"
+                  alt="Atlas anatómico hiper-realista do cérebro humano com ossos cranianos, artérias cerebrais, veias corticais e substância branca"
                   className="w-full h-full object-cover"
-                  fallbackTitle="Hemisfério Esquerdo do Cérebro"
+                  fallbackTitle="Hemisfério Esquerdo — Vascularização e Crânio"
                 />
 
                 {/* Calibrated Neural Network SVG Overlay */}
@@ -132,10 +133,10 @@ export const ModuleBrain: React.FC<ModuleBrainProps> = ({ initialSelectedId }) =
                         key={`${fromId}-${toId}-${idx}`}
                         d={`M ${a.coordinates2D.x} ${a.coordinates2D.y} Q ${midX} ${midY} ${b.coordinates2D.x} ${b.coordinates2D.y}`}
                         fill="none"
-                        stroke={isCurrentEdge ? '#0891B2' : '#0284C7'}
-                        strokeWidth={isCurrentEdge ? 1.1 : 0.6}
+                        stroke={isCurrentEdge ? '#22D3EE' : '#38BDF8'}
+                        strokeWidth={isCurrentEdge ? 1.2 : 0.7}
                         strokeDasharray={fromId === 'arcuate-fasciculus' || toId === 'arcuate-fasciculus' ? '2 1.2' : undefined}
-                        opacity={isCurrentEdge ? 0.95 : 0.45}
+                        opacity={isCurrentEdge ? 0.95 : 0.65}
                       />
                     );
                   })}
@@ -154,18 +155,18 @@ export const ModuleBrain: React.FC<ModuleBrainProps> = ({ initialSelectedId }) =
                           <circle
                             cx={region.coordinates2D.x}
                             cy={region.coordinates2D.y}
-                            r={4.6}
-                            fill={region.colorHex}
-                            opacity={0.22}
+                            r={4.8}
+                            fill="#22D3EE"
+                            opacity={0.35}
                           />
                         )}
                         <circle
                           cx={region.coordinates2D.x}
                           cy={region.coordinates2D.y}
-                          r={isSelected ? 2.6 : 2.0}
-                          fill={isSelected ? region.colorHex : '#FFFFFF'}
-                          stroke={region.colorHex}
-                          strokeWidth={0.85}
+                          r={isSelected ? 2.7 : 2.1}
+                          fill={isSelected ? '#22D3EE' : '#FFFFFF'}
+                          stroke="#0F172A"
+                          strokeWidth={0.75}
                         />
                         <text
                           x={region.coordinates2D.x}
@@ -173,7 +174,10 @@ export const ModuleBrain: React.FC<ModuleBrainProps> = ({ initialSelectedId }) =
                           textAnchor="middle"
                           fontSize="2.7"
                           fontWeight="700"
-                          fill="#0F172A"
+                          fill="#F8FAFC"
+                          stroke="#0F172A"
+                          strokeWidth="0.35"
+                          paintOrder="stroke"
                           className="select-none"
                         >
                           {region.name.replace('Área de ', '').replace(' Primário', '')}
@@ -184,15 +188,17 @@ export const ModuleBrain: React.FC<ModuleBrainProps> = ({ initialSelectedId }) =
                 </svg>
               </div>
               <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                <span>Vista lateral do hemisfério esquerdo · Clique em qualquer estrutura para inspeccionar</span>
+                <span>Corte neuro-vascular e ósseo realista · Clique em qualquer região</span>
                 <span className="font-mono text-cyan-700">Rede Perissilviana</span>
               </div>
             </div>
           ) : (
-            <Brain3DViewport
-              selectedRegionId={selectedId}
-              activePathwayRegionId={isAnimating ? currentStep?.regionId : null}
-              onSelectRegion={handleSelectRegion}
+            <Anatomy4DViewport
+              domain="brain"
+              selectedId={selectedId}
+              parts={BRAIN_REGIONS.map((r) => ({ id: r.id, label: r.name }))}
+              onSelectPart={handleSelectRegion}
+              activePathwayId={isAnimating ? currentStep?.regionId : null}
             />
           )}
 
@@ -408,6 +414,12 @@ export const ModuleBrain: React.FC<ModuleBrainProps> = ({ initialSelectedId }) =
                 bidireccional entre os nós desta rede, nunca de centros isolados.
               </p>
             </div>
+
+            <CloudObservationsPanel
+              moduleId="brain"
+              elementId={selectedRegion.id}
+              elementName={selectedRegion.name}
+            />
           </div>
         </aside>
       </div>

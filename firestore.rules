@@ -1,0 +1,101 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['student', 'teacher']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExperimentTrial(data, userId) {
+      return data.keys().hasAll(['userId', 'expId', 'correct', 'reactionMs', 'label', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'expId', 'correct', 'reactionMs', 'label', 'createdAt'])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.expId in ['exp1', 'exp2', 'exp3', 'exp4', 'exp5', 'exp6', 'exp7']
+        && data.correct is bool
+        && data.reactionMs is number && data.reactionMs >= 0 && data.reactionMs <= 600000
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 160
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    function isValidLabObservation(data, userId) {
+      return data.keys().hasAll(['userId', 'moduleId', 'elementId', 'note', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'moduleId', 'elementId', 'note', 'createdAt'])
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.moduleId in ['brain', 'vocal-tract', 'ipa', 'vowel-triangle', 'comparative', 'literacy', 'disorders']
+        && data.elementId is string && data.elementId.size() >= 1 && data.elementId.size() <= 80 && isValidId(data.elementId)
+        && data.note is string && data.note.size() >= 1 && data.note.size() <= 1000
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']);
+      allow delete: if false;
+
+      match /trials/{trialId} {
+        allow get: if isValidId(userId) && isValidId(trialId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(trialId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidExperimentTrial(incoming(), userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(trialId) && isOwner(userId);
+      }
+
+      match /observations/{observationId} {
+        allow get: if isValidId(userId) && isValidId(observationId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(observationId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidLabObservation(incoming(), userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(observationId) && isOwner(userId);
+      }
+    }
+  }
+}

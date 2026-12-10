@@ -181,17 +181,17 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenSearch }) 
             <div className="lg:col-span-5 flex flex-col">
               <div className="relative rounded-xl overflow-hidden border border-slate-700/80 bg-slate-900 flex-1 min-h-[260px]">
                 <ScientificImage
-                  src="/src/assets/images/hero_brain_vocal_science_1796890652368.jpg"
-                  alt="Ilustração científica do cérebro humano, tractos neurais e secção sagital do aparelho fonador"
+                  src="src/assets/images/brain_vascular_bones_1796893704901.jpg"
+                  alt="Ilustração anatómica hiper-realista do cérebro humano com ossos cranianos, artérias, veias corticais e feixes neuronais"
                   className="w-full h-full object-cover"
-                  fallbackTitle="Cérebro Humano e Aparelho Fonador"
+                  fallbackTitle="Cérebro Humano e Vascularização"
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent p-4">
                   <p className="text-xs font-mono text-cyan-300">
-                    Integração Cortical &amp; Ressonância Supraglótica
+                    Dissecção 4D · Ossos, Sangue, Veias &amp; Ressonância
                   </p>
                   <p className="text-xs text-slate-200 mt-0.5">
-                    Da activação sináptica perissilviana à modulação acústica do trato vocal.
+                    Retire cada estrutura do lugar, observe todos os ângulos e guarde registos na nuvem Firebase.
                   </p>
                 </div>
               </div>
@@ -201,16 +201,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenSearch }) 
           {/* Key Quantitative Scientific Overview Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-10 pt-8 border-t border-slate-800/80">
             <div>
-              <div className="text-2xl font-mono font-bold tabular-nums text-white">7 Regiões</div>
-              <div className="text-xs text-slate-400 mt-1">Redes corticais e fascículo arqueado (2D + 3D)</div>
+              <div className="text-2xl font-mono font-bold tabular-nums text-white">7 Regiões 4D</div>
+              <div className="text-xs text-slate-400 mt-1">Extracção 360°, ossos, artérias e veias</div>
             </div>
             <div>
               <div className="text-2xl font-mono font-bold tabular-nums text-white">17 Órgãos</div>
-              <div className="text-xs text-slate-400 mt-1">Anatomia interactiva do aparelho fonador</div>
+              <div className="text-xs text-slate-400 mt-1">Anatomia hiper-realista do aparelho fonador</div>
             </div>
             <div>
-              <div className="text-2xl font-mono font-bold tabular-nums text-white">7 Experiências</div>
-              <div className="text-xs text-slate-400 mt-1">Recolha empírica com tempos de reacção reais</div>
+              <div className="text-2xl font-mono font-bold tabular-nums text-white">Firebase Cloud</div>
+              <div className="text-xs text-slate-400 mt-1">Ensaios e notas guardados apenas na nuvem</div>
             </div>
             <div>
               <div className="text-2xl font-mono font-bold tabular-nums text-white">AFI Completo</div>

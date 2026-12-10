@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { BarChart3, CheckCircle2, Play, RotateCcw, Trash2, Volume2, XCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { BarChart3, CheckCircle2, Cloud, LogIn, Play, RotateCcw, Trash2, Volume2, XCircle } from 'lucide-react';
+import { useFirebase } from '../context/FirebaseContext';
 import {
   FormantSynthParams,
   playExperimentFeedback,
@@ -15,8 +16,6 @@ interface TrialResult {
   label: string;
   timestamp: number;
 }
-
-const STORAGE_KEY = 'lab_linguistico_experimental_results_v1';
 
 interface AudioMcqTrial {
   prompt: string;
@@ -202,28 +201,24 @@ const EXPERIMENTS_META: { id: ExpId; num: string; title: string; subtitle: strin
 ];
 
 export const ModuleExperiments: React.FC = () => {
+  const { user, signInWithGoogle, trials, saveTrial, clearAllTrials } = useFirebase();
   const [activeExp, setActiveExp] = useState<ExpId>('exp1');
-  const [results, setResults] = useState<TrialResult[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as TrialResult[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [sessionResults, setSessionResults] = useState<TrialResult[]>([]);
 
   const [trialIndex, setTrialIndex] = useState(0);
   const [trialStartMs, setTrialStartMs] = useState<number>(() => performance.now());
   const [feedback, setFeedback] = useState<{ correct: boolean; message: string } | null>(null);
   const [ipaInput, setIpaInput] = useState('');
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
-    } catch {
-      // ignore storage quota
-    }
-  }, [results]);
+  const results: TrialResult[] = user
+    ? trials.map((t) => ({
+        expId: t.expId,
+        correct: t.correct,
+        reactionMs: t.reactionMs,
+        label: t.label,
+        timestamp: t.createdAtMs,
+      }))
+    : sessionResults;
 
   const switchExp = (id: ExpId) => {
     setActiveExp(id);
@@ -236,10 +231,14 @@ export const ModuleExperiments: React.FC = () => {
   const recordTrial = (expId: ExpId, correct: boolean, label: string, message: string) => {
     const reactionMs = Math.max(120, Math.round(performance.now() - trialStartMs));
     playExperimentFeedback(correct);
-    setResults((prev) => [
-      ...prev,
-      { expId, correct, reactionMs, label, timestamp: Date.now() },
-    ]);
+    if (user) {
+      void saveTrial({ expId, correct, reactionMs, label });
+    } else {
+      setSessionResults((prev) => [
+        ...prev,
+        { expId, correct, reactionMs, label, timestamp: Date.now() },
+      ]);
+    }
     setFeedback({ correct, message });
   };
 
@@ -251,11 +250,10 @@ export const ModuleExperiments: React.FC = () => {
   };
 
   const clearAllResults = () => {
-    setResults([]);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
+    if (user) {
+      void clearAllTrials();
+    } else {
+      setSessionResults([]);
     }
   };
 
@@ -636,7 +634,7 @@ export const ModuleExperiments: React.FC = () => {
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-cyan-700" />
               <h3 className="text-base font-bold text-slate-900">
-                Registo Empírico da Sessão
+                Registo Empírico na Nuvem
               </h3>
             </div>
             {totalTrials > 0 && (
@@ -650,6 +648,31 @@ export const ModuleExperiments: React.FC = () => {
               </button>
             )}
           </div>
+
+          {/* Firebase Cloud Status Banner (Zero localStorage) */}
+          {user ? (
+            <div className="flex items-center justify-between gap-2 bg-cyan-50/70 border border-cyan-200 rounded-lg px-3 py-2 text-xs text-cyan-900">
+              <span className="inline-flex items-center gap-1.5 font-medium truncate">
+                <Cloud className="w-3.5 h-3.5 text-cyan-700 shrink-0" />
+                Sincronizado com Firebase ({user.displayName || user.email})
+              </span>
+            </div>
+          ) : (
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                O armazenamento no dispositivo está desactivado. Inicie sessão Google para guardar
+                os seus ensaios na nuvem Firebase.
+              </p>
+              <button
+                type="button"
+                onClick={signInWithGoogle}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0A1628] hover:bg-slate-800 text-white text-xs font-semibold"
+              >
+                <LogIn className="w-3.5 h-3.5 text-cyan-400" />
+                Guardar no Firebase com Google
+              </button>
+            </div>
+          )}
 
           {totalTrials === 0 ? (
             <div className="py-10 text-center space-y-2 border border-dashed border-slate-200 rounded-xl p-4">

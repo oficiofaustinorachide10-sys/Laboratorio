@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "UserLabProfile": {
+      "title": "UserLabProfile",
+      "description": "Cloud profile and preferences for a Laboratório Linguístico researcher or student.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "teacher"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "ExperimentTrial": {
+      "title": "ExperimentTrial",
+      "description": "Empirical trial recorded in the Experimental Linguistics Lab.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "expId": {
+          "type": "string",
+          "enum": ["exp1", "exp2", "exp3", "exp4", "exp5", "exp6", "exp7"]
+        },
+        "correct": {
+          "type": "boolean"
+        },
+        "reactionMs": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "expId", "correct", "reactionMs", "label", "createdAt"]
+    },
+    "LabObservation": {
+      "title": "LabObservation",
+      "description": "Cloud-saved anatomical or phonetic study note created by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "moduleId": {
+          "type": "string",
+          "enum": ["brain", "vocal-tract", "ipa", "vowel-triangle", "comparative", "literacy", "disorders"]
+        },
+        "elementId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "moduleId", "elementId", "note", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserLabProfile" },
+      "description": "Private user laboratory profile stored per authenticated UID."
+    },
+    "/users/{userId}/trials/{trialId}": {
+      "schema": { "$ref": "#/entities/ExperimentTrial" },
+      "description": "Empirical experiment trials owned by the authenticated user."
+    },
+    "/users/{userId}/observations/{observationId}": {
+      "schema": { "$ref": "#/entities/LabObservation" },
+      "description": "Anatomical and phonetic observations saved to cloud Firestore."
+    }
+  }
+}

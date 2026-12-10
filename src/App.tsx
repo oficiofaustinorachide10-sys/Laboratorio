@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Menu, Search, X } from 'lucide-react';
+import { Cloud, LogIn, LogOut, Menu, Search, X } from 'lucide-react';
+import { useFirebase } from './context/FirebaseContext';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { HomePage } from './components/HomePage';
 import { ModuleBrain } from './components/ModuleBrain';
@@ -12,6 +13,7 @@ import { ModuleLiteracy } from './components/ModuleLiteracy';
 import { ModuleTeachers } from './components/ModuleTeachers';
 import { ModuleVocalTract } from './components/ModuleVocalTract';
 import { ModuleVowelTriangle } from './components/ModuleVowelTriangle';
+import { WelcomeScreen } from './components/WelcomeScreen';
 import { LabSectionId } from './types/lab';
 
 const MODULE_NAV_ITEMS: { id: LabSectionId; shortLabel: string }[] = [
@@ -27,12 +29,15 @@ const MODULE_NAV_ITEMS: { id: LabSectionId; shortLabel: string }[] = [
 const CORE_MODULE_SET = new Set<LabSectionId>(MODULE_NAV_ITEMS.map((m) => m.id));
 
 export default function App() {
+  const { user, signInWithGoogle, logout } = useFirebase();
+  const [showWelcome, setShowWelcome] = useState(true);
   const [activeSection, setActiveSection] = useState<LabSectionId>('home');
   const [selectedItemId, setSelectedItemId] = useState<string | undefined>(undefined);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navigateTo = (section: LabSectionId, itemId?: string) => {
+    setShowWelcome(false);
     setActiveSection(section);
     setSelectedItemId(itemId);
     setMobileMenuOpen(false);
@@ -49,6 +54,10 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  if (showWelcome) {
+    return <WelcomeScreen onEnterLab={() => setShowWelcome(false)} />;
+  }
 
   const isInsideModule = CORE_MODULE_SET.has(activeSection);
 
@@ -228,13 +237,17 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
           <div>
             <div className="font-display font-bold text-white text-sm">
-              Laboratório Linguístico
+              Laboratório Linguístico · por: Ofício Rachide
             </div>
             <p className="text-slate-400 mt-1">
               Da mente à palavra: a ciência por detrás da linguagem humana.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-slate-400">
+            <button type="button" onClick={() => setShowWelcome(true)} className="hover:text-white">
+              Tela Inicial
+            </button>
+            <span aria-hidden="true">·</span>
             <button type="button" onClick={() => navigateTo('library')} className="hover:text-white">
               Referências Bibliográficas
             </button>
@@ -243,9 +256,26 @@ export default function App() {
               Guia dos Professores
             </button>
             <span aria-hidden="true">·</span>
-            <button type="button" onClick={() => navigateTo('disorders')} className="hover:text-white">
-              Nota Educativa Clínica
-            </button>
+            {user ? (
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-white"
+              >
+                <Cloud className="w-3.5 h-3.5" />
+                <span>{user.displayName || 'Firebase'} · Sair</span>
+                <LogOut className="w-3 h-3" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={signInWithGoogle}
+                className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-white"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Ligar Firebase (Google)</span>
+              </button>
+            )}
           </div>
         </div>
       </footer>

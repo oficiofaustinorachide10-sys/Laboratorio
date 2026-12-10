@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, Pause, Play, Volume2 } from 'lucide-react';
+import { Activity, Box, Layers, Pause, Play, Volume2 } from 'lucide-react';
 import { ARTICULATION_PRESETS, VOCAL_ORGANS } from '../data/vocalTractData';
 import { playPhoneticSynthesis, playVoicingComparison } from '../utils/acousticSynth';
+import { Anatomy4DViewport } from './Anatomy4DViewport';
+import { CloudObservationsPanel } from './CloudObservationsPanel';
 import { ScientificImage } from './ScientificImage';
 
 interface ModuleVocalTractProps {
@@ -9,6 +11,7 @@ interface ModuleVocalTractProps {
 }
 
 export const ModuleVocalTract: React.FC<ModuleVocalTractProps> = ({ initialSelectedId }) => {
+  const [viewMode, setViewMode] = useState<'model4d' | 'atlas2d'>('model4d');
   const [selectedOrganId, setSelectedOrganId] = useState<string>(
     initialSelectedId || VOCAL_ORGANS[4].id
   );
@@ -57,102 +60,163 @@ export const ModuleVocalTract: React.FC<ModuleVocalTractProps> = ({ initialSelec
     ? Math.sin(phase * 38) * 3.2
     : 7.5;
 
+  const isLarynxSelected = ['laringe', 'pregas-vocais', 'glote'].includes(selectedOrgan.id);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="border-b border-slate-200 pb-6 space-y-2 max-w-3xl">
-        <p className="text-xs font-mono text-cyan-700">Módulo II · Anatomia e Fisiologia da Fala</p>
-        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-          Aparelho Fonador Humano
-        </h1>
-        <p className="text-sm text-slate-600 leading-relaxed">
-          Explore as 17 estruturas anatómicas envolvidas na respiração, fonação e articulação.
-          Compare sons surdos e sonoros, orais e nasais, e observe os movimentos da língua e do
-          véu palatino em tempo real.
-        </p>
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+        <div className="space-y-2 max-w-3xl">
+          <p className="text-xs font-mono text-cyan-700">Módulo II · Anatomia e Fisiologia 4D da Fala</p>
+          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
+            Aparelho Fonador Humano
+          </h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Explore as 17 estruturas anatómicas com ossos cervicais, cartilagens laríngeas,
+            artérias carótidas, veias jugulares e circulação sanguínea 4D. Retire qualquer órgão do
+            lugar e rode em 360° para inspeccionar todos os lados.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200 self-start">
+          <button
+            type="button"
+            onClick={() => setViewMode('model4d')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              viewMode === 'model4d'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Box className="w-3.5 h-3.5" />
+            Modelo 4D (Extrair &amp; 360°)
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('atlas2d')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              viewMode === 'atlas2d'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            Atlas Sagital Realista
+          </button>
+        </div>
       </div>
 
       {/* Main Split: Anatomical Atlas + Dynamic Simulator */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Visual Column (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Anatomical Atlas with 17 Selectable Hotspots */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-800">
-                Secção Sagital Anatómica — 17 Órgãos Seleccionáveis
-              </span>
-              <span className="text-xs font-mono text-cyan-700">
-                {selectedOrgan.systemLabel}
-              </span>
-            </div>
-
-            <div className="relative aspect-[4/3] w-full bg-white">
-              <ScientificImage
-                src="/src/assets/images/vocal_tract_sagittal_1796890654800.jpg"
-                alt="Secção lateral anatómica detalhada da cabeça, pescoço e tórax mostrando o aparelho fonador"
-                className="w-full h-full object-contain bg-white"
-                fallbackTitle="Secção Sagital do Aparelho Fonador"
+          {viewMode === 'model4d' ? (
+            <div className="space-y-3">
+              <Anatomy4DViewport
+                domain="vocal-tract"
+                selectedId={selectedOrganId}
+                parts={VOCAL_ORGANS.map((o) => ({ id: o.id, label: o.name }))}
+                onSelectPart={setSelectedOrganId}
               />
-
-              <svg
-                viewBox="0 0 100 100"
-                preserveAspectRatio="none"
-                className="absolute inset-0 w-full h-full"
-                aria-label="Pontos anatómicos seleccionáveis do aparelho fonador"
-              >
+              {/* Organ Selector Matrix */}
+              <div className="p-4 bg-white border border-slate-200 rounded-xl flex flex-wrap gap-1.5">
                 {VOCAL_ORGANS.map((organ) => {
-                  const isSelected = organ.id === selectedOrganId;
+                  const active = organ.id === selectedOrganId;
                   return (
-                    <g
+                    <button
                       key={organ.id}
-                      className="cursor-pointer"
+                      type="button"
                       onClick={() => setSelectedOrganId(organ.id)}
+                      className={`px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                        active
+                          ? 'bg-[#0A1628] text-white border-[#0A1628]'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-cyan-600'
+                      }`}
                     >
-                      {isSelected && (
+                      {organ.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-800">
+                  Secção Sagital Realista (Ossos, Vasos e Órgãos) — 17 Estruturas
+                </span>
+                <span className="text-xs font-mono text-cyan-700">
+                  {selectedOrgan.systemLabel}
+                </span>
+              </div>
+
+              <div className="relative aspect-[4/3] w-full bg-slate-950">
+                <ScientificImage
+                  src="src/assets/images/vocal_tract_vascular_bones_1796893705522.jpg"
+                  alt="Secção sagital hiper-realista da cabeça, pescoço e tórax mostrando vértebras cervicais, mandíbula, artérias, veias, laringe, traqueia, pulmões e diafragma"
+                  className="w-full h-full object-cover"
+                  fallbackTitle="Secção Sagital Realista do Aparelho Fonador"
+                />
+
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  className="absolute inset-0 w-full h-full"
+                  aria-label="Pontos anatómicos seleccionáveis do aparelho fonador"
+                >
+                  {VOCAL_ORGANS.map((organ) => {
+                    const isSelected = organ.id === selectedOrganId;
+                    return (
+                      <g
+                        key={organ.id}
+                        className="cursor-pointer"
+                        onClick={() => setSelectedOrganId(organ.id)}
+                      >
+                        {isSelected && (
+                          <circle
+                            cx={organ.svgPoint.x}
+                            cy={organ.svgPoint.y}
+                            r={3.8}
+                            fill="#22D3EE"
+                            opacity={0.35}
+                          />
+                        )}
                         <circle
                           cx={organ.svgPoint.x}
                           cy={organ.svgPoint.y}
-                          r={3.5}
-                          fill="#0891B2"
-                          opacity={0.25}
+                          r={isSelected ? 1.9 : 1.45}
+                          fill={isSelected ? '#22D3EE' : '#FFFFFF'}
+                          stroke="#0F172A"
+                          strokeWidth={0.55}
                         />
-                      )}
-                      <circle
-                        cx={organ.svgPoint.x}
-                        cy={organ.svgPoint.y}
-                        r={isSelected ? 1.8 : 1.35}
-                        fill={isSelected ? '#0891B2' : '#0F172A'}
-                        stroke="#FFFFFF"
-                        strokeWidth={0.55}
-                      />
-                    </g>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+
+              {/* Organ Selector Matrix */}
+              <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap gap-1.5">
+                {VOCAL_ORGANS.map((organ) => {
+                  const active = organ.id === selectedOrganId;
+                  return (
+                    <button
+                      key={organ.id}
+                      type="button"
+                      onClick={() => setSelectedOrganId(organ.id)}
+                      className={`px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                        active
+                          ? 'bg-[#0A1628] text-white border-[#0A1628]'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-cyan-600'
+                      }`}
+                    >
+                      {organ.name}
+                    </button>
                   );
                 })}
-              </svg>
+              </div>
             </div>
-
-            {/* Organ Selector Matrix */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap gap-1.5">
-              {VOCAL_ORGANS.map((organ) => {
-                const active = organ.id === selectedOrganId;
-                return (
-                  <button
-                    key={organ.id}
-                    type="button"
-                    onClick={() => setSelectedOrganId(organ.id)}
-                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
-                      active
-                        ? 'bg-[#0A1628] text-white border-[#0A1628]'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-cyan-600'
-                    }`}
-                  >
-                    {organ.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          )}
 
           {/* Dynamic Articulatory & Airflow Simulator */}
           <div className="bg-[#0A1628] text-slate-100 border border-slate-800 rounded-xl p-5 space-y-5">
@@ -440,6 +504,26 @@ export const ModuleVocalTract: React.FC<ModuleVocalTractProps> = ({ initialSelec
                 ))}
               </ul>
             </div>
+
+            {isLarynxSelected && (
+              <div className="rounded-lg overflow-hidden border border-slate-200 bg-slate-950">
+                <ScientificImage
+                  src="src/assets/images/larynx_cartilage_vessels_1796893704597.jpg"
+                  alt="Detalhe anatómico realista da laringe humana: cartilagens tiróidea e cricóidea, osso hióide, músculos laríngeos, artérias, veias e pregas vocais"
+                  className="w-full h-44 object-cover"
+                  fallbackTitle="Detalhe Anatómico da Laringe"
+                />
+                <div className="px-3 py-2 bg-slate-900 text-[11px] text-slate-300 font-mono">
+                  Cartilagens laríngeas, osso hióide, irrigação arterial/venosa e pregas vocais.
+                </div>
+              </div>
+            )}
+
+            <CloudObservationsPanel
+              moduleId="vocal-tract"
+              elementId={selectedOrgan.id}
+              elementName={selectedOrgan.name}
+            />
           </div>
         </aside>
       </div>

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Microscope } from 'lucide-react';
+import { resolveAssetUrl } from '../utils/assetUrl';
 
 interface ScientificImageProps {
   src: string;
@@ -15,6 +16,11 @@ export const ScientificImage: React.FC<ScientificImageProps> = ({
   fallbackTitle,
 }) => {
   const [hasError, setHasError] = useState(false);
+  const resolvedSrc = resolveAssetUrl(src);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [resolvedSrc]);
 
   if (hasError) {
     return (
@@ -32,7 +38,7 @@ export const ScientificImage: React.FC<ScientificImageProps> = ({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}

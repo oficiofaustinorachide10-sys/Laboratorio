@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { ScientificVideoItem } from '../types/lab';
 import { playBioacousticDemo, playPhoneticSynthesis } from '../utils/acousticSynth';
+import { resolveAssetUrl } from '../utils/assetUrl';
 
 interface ScientificVideoPlayerProps {
   video: ScientificVideoItem;
@@ -15,11 +16,31 @@ function formatTime(sec: number): string {
 
 export const ScientificVideoPlayer: React.FC<ScientificVideoPlayerProps> = ({ video }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imagesRef = useRef<Record<string, HTMLImageElement>>({});
+  const [imagesLoaded, setImagesLoaded] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [speed, setSpeed] = useState<1 | 1.5>(1);
   const lastChapterRef = useRef<number>(-1);
+
+  useEffect(() => {
+    const sources: Record<string, string> = {
+      brain: resolveAssetUrl('src/assets/images/brain_vascular_bones_1796893704901.jpg'),
+      tract: resolveAssetUrl('src/assets/images/vocal_tract_vascular_bones_1796893705522.jpg'),
+      larynx: resolveAssetUrl('src/assets/images/larynx_cartilage_vessels_1796893704597.jpg'),
+      welcome: resolveAssetUrl('src/assets/images/welcome_lab_realism_1796893703002.jpg'),
+    };
+    Object.entries(sources).forEach(([key, src]) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        imagesRef.current[key] = img;
+        setImagesLoaded((n) => n + 1);
+      };
+      img.src = src;
+    });
+  }, []);
 
   const activeChapterIndex = video.chapters.reduce((acc, ch, idx) => {
     return currentTime >= ch.timeSec ? idx : acc;
@@ -67,7 +88,7 @@ export const ScientificVideoPlayer: React.FC<ScientificVideoPlayerProps> = ({ vi
     return () => cancelAnimationFrame(rafId);
   }, [isPlaying, speed, video.durationSec]);
 
-  // Render animated scientific visualization onto HTML5 Canvas
+  // Render high-resolution animated scientific visualization onto HTML5 Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -80,15 +101,43 @@ export const ScientificVideoPlayer: React.FC<ScientificVideoPlayerProps> = ({ vi
 
     // Deep scientific navy background
     const bgGrad = ctx.createLinearGradient(0, 0, w, h);
-    bgGrad.addColorStop(0, '#071121');
-    bgGrad.addColorStop(1, '#0F223D');
+    bgGrad.addColorStop(0, '#050C18');
+    bgGrad.addColorStop(1, '#0C1D36');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
+    const state = activeChapter?.visualState ?? 'brain';
+
+    // Blend photorealistic anatomical backdrop layer matching current chapter
+    const bgKey =
+      state === 'brain' || state === 'dorsal' || state === 'ventral'
+        ? 'brain'
+        : state === 'glottis'
+        ? 'larynx'
+        : state === 'airflow'
+        ? 'tract'
+        : 'welcome';
+    const bgImg = imagesRef.current[bgKey];
+    if (bgImg && bgImg.complete) {
+      ctx.save();
+      const scale = Math.max(w / bgImg.width, h / bgImg.height) * (1 + Math.sin(t * 0.4) * 0.02);
+      const dw = bgImg.width * scale;
+      const dh = bgImg.height * scale;
+      ctx.globalAlpha = state === 'comparative' || state === 'waveform' || state === 'vowel-i' ? 0.24 : 0.48;
+      ctx.drawImage(bgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      ctx.restore();
+
+      const vignette = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.12, w * 0.5, h * 0.5, w * 0.65);
+      vignette.addColorStop(0, 'rgba(5, 12, 24, 0.18)');
+      vignette.addColorStop(1, 'rgba(5, 12, 24, 0.88)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, w, h);
+    }
+
     // Subtle calibration grid
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.09)';
     ctx.lineWidth = 1;
-    const grid = 40;
+    const grid = 64;
     for (let x = 0; x < w; x += grid) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
@@ -102,17 +151,14 @@ export const ScientificVideoPlayer: React.FC<ScientificVideoPlayerProps> = ({ vi
       ctx.stroke();
     }
 
-    const state = activeChapter?.visualState ?? 'brain';
-
     if (state === 'brain' || state === 'dorsal' || state === 'ventral') {
-      // Neural network nodes + animated action potential pulses
       const nodes = [
-        { x: w * 0.25, y: h * 0.44, label: 'Pré-Frontal' },
-        { x: w * 0.36, y: h * 0.48, label: 'Broca (BA 44/45)' },
-        { x: w * 0.48, y: h * 0.34, label: 'Córtex Motor' },
-        { x: w * 0.54, y: h * 0.56, label: 'Córtex Auditivo' },
-        { x: w * 0.65, y: h * 0.52, label: 'Wernicke (BA 22)' },
-        { x: w * 0.72, y: h * 0.36, label: 'Giro Angular' },
+        { x: w * 0.24, y: h * 0.42, label: 'Pré-Frontal' },
+        { x: w * 0.35, y: h * 0.47, label: 'Broca (BA 44/45)' },
+        { x: w * 0.48, y: h * 0.32, label: 'Córtex Motor' },
+        { x: w * 0.54, y: h * 0.58, label: 'Córtex Auditivo' },
+        { x: w * 0.66, y: h * 0.51, label: 'Wernicke (BA 22)' },
+        { x: w * 0.74, y: h * 0.34, label: 'Giro Angular' },
       ];
       const edges: [number, number][] = [
         [3, 4],
@@ -123,15 +169,23 @@ export const ScientificVideoPlayer: React.FC<ScientificVideoPlayerProps> = ({ vi
         [1, 2],
       ];
 
-      // Brain outline silhouette
+      // Animated vascular arterial stream rising through carotid -> MCA
       ctx.save();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-      ctx.fillStyle = 'rgba(14, 116, 144, 0.12)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.ellipse(w * 0.5, h * 0.47, w * 0.3, h * 0.31, -0.08, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(w * 0.42, h * 0.96);
+      ctx.bezierCurveTo(w * 0.4, h * 0.72, w * 0.46, h * 0.54, w * 0.5, h * 0.36);
       ctx.stroke();
+      for (let i = 0; i < 6; i++) {
+        const bp = (t * 0.65 + i / 6) % 1;
+        const bx = w * 0.42 + Math.sin(bp * 2.5) * 28;
+        const by = h * 0.96 - bp * h * 0.6;
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.arc(bx, by, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
 
       edges.forEach(([a, b], i) => {
@@ -141,109 +195,109 @@ export const ScientificVideoPlayer: React.FC<ScientificVideoPlayerProps> = ({ vi
         const highlight =
           (state === 'dorsal' && isDorsal) || (state === 'ventral' && !isDorsal) || state === 'brain';
 
-        ctx.strokeStyle = highlight ? 'rgba(34, 211, 238, 0.75)' : 'rgba(148, 163, 184, 0.25)';
-        ctx.lineWidth = highlight ? 2.5 : 1.5;
+        ctx.strokeStyle = highlight ? 'rgba(34, 211, 238, 0.9)' : 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = highlight ? 3.5 : 1.8;
         ctx.beginPath();
         ctx.moveTo(na.x, na.y);
         const cx = (na.x + nb.x) / 2;
-        const cy = Math.min(na.y, nb.y) - 34;
+        const cy = Math.min(na.y, nb.y) - 52;
         ctx.quadraticCurveTo(cx, cy, nb.x, nb.y);
         ctx.stroke();
 
-        // Moving signal pulse along quadratic curve
         if (highlight) {
           const p = (t * 0.8 + i * 0.22) % 1;
           const px = (1 - p) * (1 - p) * na.x + 2 * (1 - p) * p * cx + p * p * nb.x;
           const py = (1 - p) * (1 - p) * na.y + 2 * (1 - p) * p * cy + p * p * nb.y;
           ctx.fillStyle = '#38BDF8';
           ctx.beginPath();
-          ctx.arc(px, py, 5, 0, Math.PI * 2);
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
           ctx.fill();
         }
       });
 
       nodes.forEach((n) => {
-        ctx.fillStyle = '#0B192E';
+        ctx.fillStyle = '#071121';
         ctx.strokeStyle = '#22D3EE';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(n.x, n.y, 9, 0, Math.PI * 2);
+        ctx.arc(n.x, n.y, 13, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#E2E8F0';
-        ctx.font = '500 12px "IBM Plex Mono", monospace';
-        ctx.fillText(n.label, n.x - 36, n.y + 24);
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = '600 17px "IBM Plex Mono", monospace';
+        ctx.fillText(n.label, n.x - 52, n.y + 34);
       });
     } else if (state === 'airflow' || state === 'glottis') {
-      // Subglottic airflow & vocal fold oscillation
       const centerX = w * 0.5;
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(centerX - 75, h * 0.16, 150, h * 0.64);
+      ctx.strokeStyle = 'rgba(203, 213, 225, 0.45)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(centerX - 120, h * 0.16, 240, h * 0.66);
 
       // Animated rising air particles
-      for (let i = 0; i < 18; i++) {
-        const px = centerX - 45 + ((i * 23) % 90);
-        const py = h * 0.78 - (((t * 110 + i * 35) % (h * 0.58)));
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.72)';
+      for (let i = 0; i < 24; i++) {
+        const px = centerX - 75 + ((i * 29) % 150);
+        const py = h * 0.78 - (((t * 150 + i * 45) % (h * 0.58)));
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.82)';
         ctx.beginPath();
-        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
 
       // Vocal folds oscillating at larynx level
-      const gap = state === 'glottis' ? 6 + Math.sin(t * 28) * 5 : 18;
-      ctx.fillStyle = '#0284C7';
+      const gap = state === 'glottis' ? 10 + Math.sin(t * 28) * 8 : 26;
+      ctx.fillStyle = '#E11D48';
+      ctx.strokeStyle = '#FDA4AF';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(centerX - 72, h * 0.48, 66 - gap, 18, 6);
-      ctx.roundRect(centerX + 6 + gap, h * 0.48, 66 - gap, 18, 6);
+      ctx.roundRect(centerX - 110, h * 0.48, 100 - gap, 26, 8);
+      ctx.roundRect(centerX + 10 + gap, h * 0.48, 100 - gap, 26, 8);
       ctx.fill();
+      ctx.stroke();
 
-      ctx.fillStyle = '#E2E8F0';
-      ctx.font = '600 13px "IBM Plex Mono", monospace';
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '600 19px "IBM Plex Mono", monospace';
       ctx.fillText(
-        state === 'glottis' ? 'Ciclo Glótico · Pregas Vocais em Vibração (Efeito Bernoulli)' : 'Fluxo Pulmonar Egressivo · Pressão Subglótica',
-        w * 0.22,
+        state === 'glottis'
+          ? 'Ciclo Glótico · Pregas Vocais em Vibração (Efeito Bernoulli)'
+          : 'Fluxo Pulmonar Egressivo · Pressão Subglótica & Vascularização',
+        w * 0.18,
         h * 0.11
       );
     } else if (state === 'comparative') {
-      // Comparative spectrogram curves for bird, dolphin, human
       const tracks = [
-        { label: 'Ave Canora (Siringe)', yBase: h * 0.28, color: '#38BDF8', freq: 14, amp: 24 },
-        { label: 'Golfinho (Assobio Assinatura)', yBase: h * 0.5, color: '#22D3EE', freq: 6, amp: 30 },
-        { label: 'Fala Humana (Formantes F1/F2)', yBase: h * 0.72, color: '#60A5FA', freq: 20, amp: 18 },
+        { label: 'Ave Canora (Siringe)', yBase: h * 0.28, color: '#38BDF8', freq: 14, amp: 36 },
+        { label: 'Golfinho (Assobio Assinatura)', yBase: h * 0.5, color: '#22D3EE', freq: 6, amp: 44 },
+        { label: 'Fala Humana (Formantes F1/F2)', yBase: h * 0.74, color: '#60A5FA', freq: 20, amp: 28 },
       ];
       tracks.forEach((tr) => {
-        ctx.fillStyle = '#CBD5E1';
-        ctx.font = '500 12px "IBM Plex Mono", monospace';
-        ctx.fillText(tr.label, 36, tr.yBase - 26);
+        ctx.fillStyle = '#F1F5F9';
+        ctx.font = '600 18px "IBM Plex Mono", monospace';
+        ctx.fillText(tr.label, 52, tr.yBase - 40);
         ctx.strokeStyle = tr.color;
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
-        for (let x = 36; x < w - 36; x += 4) {
+        for (let x = 52; x < w - 52; x += 5) {
           const norm = x / w;
           const y = tr.yBase + Math.sin(norm * tr.freq + t * 3.5) * tr.amp * Math.cos(norm * 4 - t);
-          if (x === 36) ctx.moveTo(x, y);
+          if (x === 52) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
       });
     } else {
-      // Acoustic waveform + formant bars
       ctx.strokeStyle = '#22D3EE';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      const midY = h * 0.42;
-      for (let x = 40; x < w - 40; x += 3) {
-        const phase = (x - 40) * 0.045 + t * 7;
-        const y = midY + (Math.sin(phase) * 32 + Math.sin(phase * 2.7) * 18 + Math.cos(phase * 4.2) * 10);
-        if (x === 40) ctx.moveTo(x, y);
+      const midY = h * 0.4;
+      for (let x = 60; x < w - 60; x += 4) {
+        const phase = (x - 60) * 0.032 + t * 7;
+        const y = midY + (Math.sin(phase) * 46 + Math.sin(phase * 2.7) * 24 + Math.cos(phase * 4.2) * 14);
+        if (x === 60) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
 
-      // Formant spectrum bars
       const formants =
         state === 'vowel-i'
           ? [
@@ -257,16 +311,16 @@ export const ScientificVideoPlayer: React.FC<ScientificVideoPlayerProps> = ({ vi
               { label: 'F3 (2500 Hz)', hRatio: 0.4 },
             ];
       formants.forEach((f, idx) => {
-        const bx = w * 0.2 + idx * 180;
-        const bh = 70 * f.hRatio;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.8)';
-        ctx.fillRect(bx, h * 0.78 - bh, 80, bh);
-        ctx.fillStyle = '#E2E8F0';
-        ctx.font = '500 12px "IBM Plex Mono", monospace';
-        ctx.fillText(f.label, bx, h * 0.84);
+        const bx = w * 0.2 + idx * 290;
+        const bh = 115 * f.hRatio;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.fillRect(bx, h * 0.8 - bh, 125, bh);
+        ctx.fillStyle = '#F8FAFC';
+        ctx.font = '600 18px "IBM Plex Mono", monospace';
+        ctx.fillText(f.label, bx, h * 0.87);
       });
     }
-  }, [currentTime, activeChapter]);
+  }, [currentTime, activeChapter, imagesLoaded]);
 
   const handleRestart = () => {
     lastChapterRef.current = -1;
@@ -279,8 +333,8 @@ export const ScientificVideoPlayer: React.FC<ScientificVideoPlayerProps> = ({ vi
       <div className="relative">
         <canvas
           ref={canvasRef}
-          width={800}
-          height={380}
+          width={1280}
+          height={620}
           className="w-full h-auto block aspect-[16/8]"
           aria-label={`Animação científica: ${video.title}`}
         />

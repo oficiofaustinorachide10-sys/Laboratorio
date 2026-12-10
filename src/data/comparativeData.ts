@@ -17,7 +17,7 @@ export const SPECIES_PROFILES: SpeciesCommunicationProfile[] = [
     id: 'primate',
     speciesTitle: 'Primatas Não Humanos',
     scientificName: 'Pan troglodytes / Chlorocebus pygerythrus',
-    imagePath: '/src/assets/images/animal_communication_primates_1796890654675.jpg',
+    imagePath: 'src/assets/images/animal_communication_primates_1796890654675.jpg',
     vocalOrgan: 'Laringe com membranas vocais e sacos aéreos laríngeos; trato vocal mais plano.',
     vocalLearning: 'Aprendizagem vocal muito limitada (repertório vocal largamente inato, embora haja flexibilidade gestual e uso contextual aprendido).',
     cognitiveAbilities:
@@ -37,7 +37,7 @@ export const SPECIES_PROFILES: SpeciesCommunicationProfile[] = [
     id: 'dolphin',
     speciesTitle: 'Golfinhos (Cetáceos Odontocetos)',
     scientificName: 'Tursiops truncatus',
-    imagePath: '/src/assets/images/animal_communication_dolphins_1796890655264.jpg',
+    imagePath: 'src/assets/images/animal_communication_dolphins_1796890655264.jpg',
     vocalOrgan: 'Lábios fónicos nasais e sacos aéreos sob o espiráculo (sem uso de pregas vocais laríngeas subaquáticas).',
     vocalLearning: 'Aprendizagem vocal avançada ao longo de toda a vida.',
     cognitiveAbilities:
@@ -57,7 +57,7 @@ export const SPECIES_PROFILES: SpeciesCommunicationProfile[] = [
     id: 'songbird',
     speciesTitle: 'Aves Canoras',
     scientificName: 'Turdus merula / Taeniopygia guttata',
-    imagePath: '/src/assets/images/animal_communication_songbirds_1796890654788.jpg',
+    imagePath: 'src/assets/images/animal_communication_songbirds_1796890654788.jpg',
     vocalOrgan: 'Siringe bipartida na base da traqueia (permite produzir dois sons independentes em simultâneo).',
     vocalLearning: 'Aprendizagem vocal notável por imitação durante um período crítico juvenil.',
     cognitiveAbilities:
@@ -77,7 +77,7 @@ export const SPECIES_PROFILES: SpeciesCommunicationProfile[] = [
     id: 'human',
     speciesTitle: 'Ser Humano',
     scientificName: 'Homo sapiens',
-    imagePath: '/src/assets/images/hero_brain_vocal_science_1796890652368.jpg',
+    imagePath: 'src/assets/images/hero_brain_vocal_science_1796890652368.jpg',
     vocalOrgan: 'Laringe descida, trato vocal em ângulo recto (cavidade faríngea e oral proporcionais), língua flexível e controlo respiratório fino.',
     vocalLearning: 'Aprendizagem vocal, lexical e gramatical ilimitada e cumulativa.',
     cognitiveAbilities:
