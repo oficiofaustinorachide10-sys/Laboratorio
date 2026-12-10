@@ -1,0 +1,6 @@
+{
+  "name": "Laboratório Linguístico",
+  "description": "Plataforma científica interactiva sobre cérebro e linguagem, aparelho fonador, Alfabeto Fonético Internacional, triângulo vocálico, aquisição da linguagem e experiências linguísticas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
